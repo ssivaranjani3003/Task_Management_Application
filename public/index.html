@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FlowTask — Real-Time Task Manager</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" />
+</head>
+<body>
+
+  <!-- Auth Screen -->
+  <div id="auth-screen" class="screen">
+    <div class="auth-bg">
+      <div class="auth-orb orb1"></div>
+      <div class="auth-orb orb2"></div>
+      <div class="auth-orb orb3"></div>
+    </div>
+    <div class="auth-card glass">
+      <div class="auth-logo">⚡</div>
+      <h1>FlowTask</h1>
+      <p class="auth-tagline">Real-time team task management</p>
+      <div class="tab-row">
+        <button class="tab active" data-tab="login">Sign In</button>
+        <button class="tab" data-tab="register">Sign Up</button>
+      </div>
+      <form id="auth-form">
+        <div class="input-group">
+          <span class="input-icon">👤</span>
+          <input id="auth-username" type="text" placeholder="Username" required autocomplete="username" maxlength="30" />
+        </div>
+        <div class="input-group">
+          <span class="input-icon">🔒</span>
+          <input id="auth-password" type="password" placeholder="Password" required autocomplete="current-password" />
+        </div>
+        <button type="submit" id="auth-submit" class="btn-glow">Sign In</button>
+        <p id="auth-error" class="error"></p>
+      </form>
+    </div>
+  </div>
+
+  <!-- App Screen -->
+  <div id="app-screen" class="screen hidden">
+    <header class="glass-header">
+      <div class="header-left">
+        <span id="app-title">⚡ FlowTask</span>
+        <span id="streak-badge" title="Daily completion streak">🔥 <span id="streak-count">0</span> day streak</span>
+      </div>
+      <div class="header-center">
+        <div class="search-wrap">
+          <span class="search-icon">🔍</span>
+          <input id="search-input" type="text" placeholder="Search tasks, tags..." />
+        </div>
+      </div>
+      <div class="header-right">
+        <span id="ws-indicator" title="Real-time sync">●</span>
+        <span id="ws-label">Connecting…</span>
+        <button id="theme-toggle" title="Toggle theme">🌙</button>
+        <span id="user-label"></span>
+        <button id="logout-btn">Sign Out</button>
+      </div>
+    </header>
+
+    <main>
+      <!-- Add Task Form -->
+      <section class="add-task-section glass-card">
+        <div class="section-title">✨ New Task</div>
+        <form id="task-form">
+          <div class="form-row">
+            <input id="task-title" type="text" placeholder="What needs to be done?" required maxlength="120" />
+            <input id="task-desc" type="text" placeholder="Add details..." />
+          </div>
+          <div id="title-counter" class="char-counter"></div>
+          <div class="form-row form-row-meta">
+            <select id="task-priority">
+              <option value="low">🟢 Low</option>
+              <option value="medium" selected>🟡 Medium</option>
+              <option value="high">🔴 High</option>
+            </select>
+            <input id="task-due" type="date" />
+            <input id="task-tags" type="text" placeholder="Tags: work, personal..." />
+            <button type="submit" class="btn-glow">+ Add Task</button>
+          </div>
+        </form>
+        <p id="task-error" class="error"></p>
+      </section>
+
+      <!-- Stats Bar -->
+      <div class="stats-bar glass-card">
+        <div class="stat-item" id="stat-all">
+          <span class="stat-num">0</span>
+          <span class="stat-label">Total</span>
+        </div>
+        <div class="stat-divider"></div>
+        <div class="stat-item todo">
+          <span class="stat-num" id="stat-todo">0</span>
+          <span class="stat-label">To Do</span>
+        </div>
+        <div class="stat-item in-progress">
+          <span class="stat-num" id="stat-inprogress">0</span>
+          <span class="stat-label">In Progress</span>
+        </div>
+        <div class="stat-item done">
+          <span class="stat-num" id="stat-done">0</span>
+          <span class="stat-label">Done</span>
+        </div>
+        <div class="stat-divider"></div>
+        <div class="stat-item overdue-stat">
+          <span class="stat-num" id="stat-overdue">0</span>
+          <span class="stat-label">Overdue</span>
+        </div>
+        <div class="stat-item score">
+          <span class="stat-num" id="stat-score">0%</span>
+          <span class="stat-label">Score</span>
+        </div>
+        <div class="stat-progress-wrap">
+          <div class="stat-progress-label"><span id="progress-pct">0%</span> complete</div>
+          <div class="stat-progress"><div class="stat-progress-bar" id="progress-bar"></div></div>
+        </div>
+      </div>
+
+      <!-- Controls Row -->
+      <div class="controls-row">
+        <div class="filter-bar">
+          <button class="filter-btn active" data-filter="all">All</button>
+          <button class="filter-btn" data-filter="todo">To Do</button>
+          <button class="filter-btn" data-filter="in-progress">In Progress</button>
+          <button class="filter-btn" data-filter="done">Done</button>
+          <button class="filter-btn" data-filter="overdue">⚠ Overdue</button>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button id="clear-done-btn" title="Remove all completed tasks">🗑 Clear Done</button>
+          <div class="sort-bar">
+            <label>Sort:</label>
+            <select id="sort-select">
+              <option value="created">Newest</option>
+              <option value="due">Due Date</option>
+              <option value="priority">Priority</option>
+              <option value="title">A–Z</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tag Filter Row -->
+      <div id="tag-filter-row" class="tag-filter-row"></div>
+
+      <!-- Task Board -->
+      <div class="board" id="board">
+        <div class="column glass-card" id="col-todo" data-status="todo">
+          <div class="col-header">
+            <span class="col-dot dot-todo"></span>
+            <h2>To Do</h2>
+            <span class="col-count" id="count-todo">0</span>
+          </div>
+          <div class="task-list" data-status="todo"></div>
+        </div>
+        <div class="column glass-card" id="col-in-progress" data-status="in-progress">
+          <div class="col-header">
+            <span class="col-dot dot-inprogress"></span>
+            <h2>In Progress</h2>
+            <span class="col-count" id="count-in-progress">0</span>
+          </div>
+          <div class="task-list" data-status="in-progress"></div>
+        </div>
+        <div class="column glass-card" id="col-done" data-status="done">
+          <div class="col-header">
+            <span class="col-dot dot-done"></span>
+            <h2>Done</h2>
+            <span class="col-count" id="count-done">0</span>
+          </div>
+          <div class="task-list" data-status="done"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Task Detail Panel -->
+  <div id="detail-overlay" class="hidden">
+    <div class="detail-panel glass-card">
+      <div class="detail-header">
+        <h3 id="detail-title-text">Task Detail</h3>
+        <button id="detail-close" class="modal-close">✕</button>
+      </div>
+      <div class="detail-body">
+        <!-- Left: edit form -->
+        <div class="detail-left">
+          <form id="edit-form">
+            <label class="field-label">Title</label>
+            <input id="edit-title" type="text" placeholder="Title" required maxlength="120" />
+            <label class="field-label">Description</label>
+            <input id="edit-desc" type="text" placeholder="Description" />
+            <div class="form-row-2">
+              <div>
+                <label class="field-label">Status</label>
+                <select id="edit-status">
+                  <option value="todo">To Do</option>
+                  <option value="in-progress">In Progress</option>
+                  <option value="done">Done</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label">Priority</label>
+                <select id="edit-priority">
+                  <option value="low">🟢 Low</option>
+                  <option value="medium">🟡 Medium</option>
+                  <option value="high">🔴 High</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-row-2">
+              <div>
+                <label class="field-label">Due Date</label>
+                <input id="edit-due" type="date" />
+              </div>
+              <div>
+                <label class="field-label">Tags</label>
+                <input id="edit-tags" type="text" placeholder="work, personal..." />
+              </div>
+            </div>
+            <div class="modal-actions">
+              <button type="submit" class="btn-glow">Save Changes</button>
+              <button type="button" id="detail-cancel">Cancel</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Right: subtasks + activity -->
+        <div class="detail-right">
+          <!-- Subtasks -->
+          <div class="detail-section">
+            <div class="detail-section-title">☑ Subtasks <span id="subtask-progress-text"></span></div>
+            <div class="subtask-progress-bar-wrap">
+              <div class="subtask-progress-bar" id="subtask-progress-bar"></div>
+            </div>
+            <div id="subtask-list"></div>
+            <form id="subtask-form" class="subtask-add-row">
+              <input id="subtask-input" type="text" placeholder="Add a subtask…" maxlength="120" />
+              <button type="submit" class="btn-glow" style="padding:6px 14px;font-size:0.82rem;">+</button>
+            </form>
+          </div>
+
+          <!-- Activity Log -->
+          <div class="detail-section">
+            <div class="detail-section-title">📋 Activity</div>
+            <div id="activity-log" class="activity-log"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pomodoro Modal -->
+  <div id="pomodoro-overlay" class="hidden">
+    <div class="modal glass-card pomodoro-modal">
+      <div class="modal-header">
+        <h3>🍅 Focus Timer</h3>
+        <button id="pomodoro-close" class="modal-close">✕</button>
+      </div>
+      <div class="pomodoro-task-name" id="pomodoro-task-name"></div>
+      <div class="pomodoro-ring">
+        <svg viewBox="0 0 120 120">
+          <defs>
+            <linearGradient id="pomGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#7c6ff7"/>
+              <stop offset="100%" stop-color="#06d6a0"/>
+            </linearGradient>
+          </defs>
+          <circle cx="60" cy="60" r="54" class="ring-bg"/>
+          <circle cx="60" cy="60" r="54" class="ring-progress" id="ring-progress"/>
+        </svg>
+        <div class="pomodoro-time" id="pomodoro-time">25:00</div>
+      </div>
+      <div class="pomodoro-mode-row">
+        <button class="pomo-mode-btn active" data-mins="25">Focus</button>
+        <button class="pomo-mode-btn" data-mins="5">Short Break</button>
+        <button class="pomo-mode-btn" data-mins="15">Long Break</button>
+      </div>
+      <div class="pomodoro-controls">
+        <button id="pomo-start" class="btn-glow">▶ Start</button>
+        <button id="pomo-reset">↺ Reset</button>
+      </div>
+      <div class="pomodoro-sessions">Sessions today: <strong id="pomo-sessions">0</strong></div>
+    </div>
+  </div>
+
+  <!-- Toast container -->
+  <div id="toast-container"></div>
+  <!-- Confetti canvas -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <script src="app.js"></script>
+</body>
+</html>
